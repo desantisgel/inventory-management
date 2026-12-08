@@ -5,9 +5,12 @@
       <p>{{ t('demand.description') }}</p>
     </div>
 
-    <div v-if="loading" class="loading">{{ t('common.loading') }}</div>
-    <div v-else-if="error" class="error">{{ error }}</div>
-    <div v-else>
+    <div v-if="initialLoading && !error" class="loading">{{ t('common.loading') }}</div>
+    <div v-else-if="error" class="error error-actionable" role="alert">
+      <span>{{ error }}</span>
+      <button type="button" class="retry-button" @click="retry">{{ t('common.retry') }}</button>
+    </div>
+    <div v-else class="async-content" :aria-busy="refreshing ? 'true' : 'false'">
       <div class="demand-trend-cards">
         <div class="trend-card increasing-card">
           <div class="trend-header">
@@ -114,14 +117,13 @@
 import { ref, onMounted, watch, computed } from 'vue'
 import { api } from '../api'
 import { useFilters } from '../composables/useFilters'
+import { useAsyncData } from '../composables/useAsyncData'
 import { useI18n } from '../composables/useI18n'
 
 export default {
   name: 'Demand',
   setup() {
     const { t } = useI18n()
-    const loading = ref(true)
-    const error = ref(null)
     const allForecasts = ref([])
     const inventoryItems = ref([])
 
@@ -139,9 +141,8 @@ export default {
       return allForecasts.value.filter(f => validSkus.has(f.item_sku))
     })
 
-    const loadForecasts = async () => {
-      try {
-        loading.value = true
+    const { initialLoading, refreshing, error, load: loadForecasts, retry } = useAsyncData(
+      async () => {
         const filters = getCurrentFilters()
 
         const [forecastsData, inventoryData] = await Promise.all([
@@ -152,14 +153,16 @@ export default {
           })
         ])
 
-        allForecasts.value = forecastsData
-        inventoryItems.value = inventoryData
-      } catch (err) {
-        error.value = 'Failed to load demand forecasts: ' + err.message
-      } finally {
-        loading.value = false
+        return { forecastsData, inventoryData }
+      },
+      {
+        onSuccess: ({ forecastsData, inventoryData }) => {
+          allForecasts.value = forecastsData
+          inventoryItems.value = inventoryData
+        },
+        errorMessage: (err) => 'Failed to load demand forecasts: ' + err.message
       }
-    }
+    )
 
     // Watch for filter changes and reload data
     watch([selectedLocation, selectedCategory], () => {
@@ -211,8 +214,10 @@ export default {
 
     return {
       t,
-      loading,
+      initialLoading,
+      refreshing,
       error,
+      retry,
       forecasts,
       getForecastsByTrend,
       getChangePercent,

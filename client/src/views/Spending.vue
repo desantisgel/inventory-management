@@ -5,9 +5,12 @@
       <p>{{ t('finance.description') }}</p>
     </div>
 
-    <div v-if="loading" class="loading">{{ t('common.loading') }}</div>
-    <div v-else-if="error" class="error">{{ error }}</div>
-    <div v-else>
+    <div v-if="initialLoading && !error" class="loading">{{ t('common.loading') }}</div>
+    <div v-else-if="error" class="error error-actionable" role="alert">
+      <span>{{ error }}</span>
+      <button type="button" class="retry-button" @click="retry">{{ t('common.retry') }}</button>
+    </div>
+    <div v-else class="async-content" :aria-busy="refreshing ? 'true' : 'false'">
       <!-- Revenue & Financial KPIs -->
       <div class="stats-grid-finance">
         <div class="stat-card revenue-card">
@@ -172,9 +175,10 @@
 </template>
 
 <script>
-import { ref, onMounted, watch, computed } from 'vue'
+import { ref, onMounted, computed } from 'vue'
 import { api } from '../api'
 import { useFilters } from '../composables/useFilters'
+import { useAsyncData } from '../composables/useAsyncData'
 import { useI18n } from '../composables/useI18n'
 import { formatCurrency as formatCurrencyUtil } from '../utils/currency'
 import CostDetailModal from '../components/CostDetailModal.vue'
@@ -186,8 +190,6 @@ export default {
   },
   setup() {
     const { t, currentCurrency } = useI18n()
-    const loading = ref(true)
-    const error = ref(null)
     const allMonthlySpending = ref([])
     const allCategorySpending = ref([])
     const allTransactions = ref([])
@@ -200,6 +202,15 @@ export default {
 
     // Use shared filters
     const { selectedPeriod, getCurrentFilters } = useFilters()
+
+    // Extract "YYYY-MM" from an ISO-like date string without going through Date/UTC
+    // (order_date values carry no timezone, so toISOString() would shift them).
+    // Returns null when the value is missing or malformed.
+    const getMonthKey = (dateString) => {
+      if (typeof dateString !== 'string') return null
+      const key = dateString.slice(0, 7)
+      return /^\d{4}-(0[1-9]|1[0-2])$/.test(key) ? key : null
+    }
 
     // Monthly spending chart always shows all months (not filtered)
     const monthlySpending = computed(() => {
@@ -231,10 +242,7 @@ export default {
         return allTransactions.value
       }
       // Filter transactions by selected month
-      return allTransactions.value.filter(t => {
-        const transactionMonth = new Date(t.date).toISOString().slice(0, 7)
-        return transactionMonth === selectedPeriod.value
-      })
+      return allTransactions.value.filter(t => getMonthKey(t.date) === selectedPeriod.value)
     })
 
     const summary = computed(() => {
@@ -269,10 +277,7 @@ export default {
       }
 
       // Filter orders by selected month
-      return allOrders.value.filter(order => {
-        const orderMonth = new Date(order.order_date).toISOString().slice(0, 7)
-        return orderMonth === selectedPeriod.value
-      })
+      return allOrders.value.filter(order => getMonthKey(order.order_date) === selectedPeriod.value)
     })
 
     // Revenue metrics from filtered orders
@@ -321,11 +326,10 @@ export default {
 
       // Calculate revenue from orders
       allOrders.value.forEach(order => {
-        const orderDate = new Date(order.order_date)
-        const monthIndex = orderDate.getMonth()
-        if (monthIndex >= 0 && monthIndex < 12) {
-          revenueByMonth[monthIndex].revenue += order.total_value || 0
-        }
+        const monthKey = getMonthKey(order.order_date)
+        if (!monthKey) return
+        const monthIndex = Number(monthKey.slice(5, 7)) - 1
+        revenueByMonth[monthIndex].revenue += order.total_value || 0
       })
 
       // Add costs from spending data
@@ -347,9 +351,8 @@ export default {
       return Math.ceil(max / 1000) // Return in K
     })
 
-    const loadData = async () => {
-      try {
-        loading.value = true
+    const { initialLoading, refreshing, error, load: loadData, retry } = useAsyncData(
+      async () => {
         const [summaryRes, monthlyRes, categoryRes, transactionsRes, ordersRes] = await Promise.all([
           api.getSpendingSummary(),
           api.getMonthlySpending(),
@@ -357,23 +360,19 @@ export default {
           api.getTransactions(),
           api.getOrders()
         ])
-
-        summaryData.value = summaryRes
-        allMonthlySpending.value = monthlyRes
-        allCategorySpending.value = categoryRes
-        allTransactions.value = transactionsRes
-        allOrders.value = ordersRes
-      } catch (err) {
-        error.value = 'Failed to load financial data: ' + err.message
-      } finally {
-        loading.value = false
+        return { summaryRes, monthlyRes, categoryRes, transactionsRes, ordersRes }
+      },
+      {
+        onSuccess: ({ summaryRes, monthlyRes, categoryRes, transactionsRes, ordersRes }) => {
+          summaryData.value = summaryRes
+          allMonthlySpending.value = monthlyRes
+          allCategorySpending.value = categoryRes
+          allTransactions.value = transactionsRes
+          allOrders.value = ordersRes
+        },
+        errorMessage: (err) => 'Failed to load financial data: ' + err.message
       }
-    }
-
-    // Watch for period filter changes
-    watch([selectedPeriod], () => {
-      // Data will automatically update via computed properties
-    })
+    )
 
     const formatCurrency = (value) => {
       return formatCurrencyUtil(value, currentCurrency.value)
@@ -461,8 +460,10 @@ export default {
 
     return {
       t,
-      loading,
+      initialLoading,
+      refreshing,
       error,
+      retry,
       summary,
       monthlySpending,
       categorySpending,

@@ -5,9 +5,12 @@
       <p>{{ t('inventory.description') }}</p>
     </div>
 
-    <div v-if="loading" class="loading">{{ t('common.loading') }}</div>
-    <div v-else-if="error" class="error">{{ error }}</div>
-    <div v-else>
+    <div v-if="initialLoading && !error" class="loading">{{ t('common.loading') }}</div>
+    <div v-else-if="error" class="error error-actionable" role="alert">
+      <span>{{ error }}</span>
+      <button type="button" class="retry-button" @click="retry">{{ t('common.retry') }}</button>
+    </div>
+    <div v-else class="async-content" :aria-busy="refreshing ? 'true' : 'false'">
       <div class="card">
         <div class="card-header">
           <h3 class="card-title">
@@ -114,6 +117,7 @@
 import { ref, onMounted, watch, computed } from 'vue'
 import { api } from '../api'
 import { useFilters } from '../composables/useFilters'
+import { useAsyncData } from '../composables/useAsyncData'
 import { useI18n } from '../composables/useI18n'
 import InventoryDetailModal from '../components/InventoryDetailModal.vue'
 import { toCsv, downloadCsv } from '../utils/csv'
@@ -130,8 +134,6 @@ export default {
       return currentCurrency.value === 'JPY' ? '¥' : '$'
     })
 
-    const loading = ref(true)
-    const error = ref(null)
     const items = ref([])
     const searchQuery = ref('')
 
@@ -175,21 +177,20 @@ export default {
       })
     })
 
-    const loadInventory = async () => {
-      try {
-        loading.value = true
+    const { initialLoading, refreshing, error, load: loadInventory, retry } = useAsyncData(
+      async () => {
         const filters = getCurrentFilters()
         // Inventory doesn't support month/status filters, only warehouse and category
-        items.value = await api.getInventory({
+        return api.getInventory({
           warehouse: filters.warehouse,
           category: filters.category
         })
-      } catch (err) {
-        error.value = 'Failed to load inventory: ' + err.message
-      } finally {
-        loading.value = false
+      },
+      {
+        onSuccess: (data) => { items.value = data },
+        errorMessage: (err) => 'Failed to load inventory: ' + err.message
       }
-    }
+    )
 
     // Watch for filter changes and reload data
     watch([selectedLocation, selectedCategory], () => {
@@ -268,8 +269,10 @@ export default {
 
     return {
       t,
-      loading,
+      initialLoading,
+      refreshing,
       error,
+      retry,
       items,
       searchQuery,
       filteredItems,

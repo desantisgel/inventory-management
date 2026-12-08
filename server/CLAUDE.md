@@ -155,8 +155,10 @@ def get_item(item_id: str):
 ### CORS Configuration
 
 **Development:**
-- Allow all origins during development (`allow_origins=["*"]`)
-- Useful for frontend dev server on different port
+- Allowlist only the local frontend: `allow_origins=["http://localhost:3000", "http://127.0.0.1:3000"]`
+- No credentials; methods GET/POST/PATCH/DELETE/OPTIONS; header Content-Type
+- The Vite dev server must stay on port 3000 (`strictPort: true` in `client/vite.config.js`)
+- The backend binds to `127.0.0.1:8001`; `GZipMiddleware(minimum_size=1000)` is enabled
 
 **Production:**
 - Restrict to specific origins only
@@ -272,7 +274,7 @@ server/
 
 **Current State:**
 - No authentication (demo only)
-- CORS allows all origins
+- CORS allows only `http://localhost:3000` and `http://127.0.0.1:3000`; server binds to `127.0.0.1:8001`
 - No rate limiting
 - No input validation beyond types
 - Suitable for local development only

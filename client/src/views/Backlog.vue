@@ -5,9 +5,12 @@
       <p>Track and resolve inventory shortages</p>
     </div>
 
-    <div v-if="loading" class="loading">Loading backlog...</div>
-    <div v-else-if="error" class="error">{{ error }}</div>
-    <div v-else>
+    <div v-if="initialLoading && !error" class="loading">Loading backlog...</div>
+    <div v-else-if="error" class="error error-actionable" role="alert">
+      <span>{{ error }}</span>
+      <button type="button" class="retry-button" @click="retry">{{ t('common.retry') }}</button>
+    </div>
+    <div v-else class="async-content" :aria-busy="refreshing ? 'true' : 'false'">
       <div class="stats-grid">
         <div class="stat-card danger">
           <div class="stat-label">High Priority</div>
@@ -85,12 +88,13 @@
 import { ref, onMounted, watch, computed } from 'vue'
 import { api } from '../api'
 import { useFilters } from '../composables/useFilters'
+import { useAsyncData } from '../composables/useAsyncData'
+import { useI18n } from '../composables/useI18n'
 
 export default {
   name: 'Backlog',
   setup() {
-    const loading = ref(true)
-    const error = ref(null)
+    const { t } = useI18n()
     const allBacklogItems = ref([])
     const inventoryItems = ref([])
 
@@ -108,9 +112,8 @@ export default {
       return allBacklogItems.value.filter(b => validSkus.has(b.item_sku))
     })
 
-    const loadBacklog = async () => {
-      try {
-        loading.value = true
+    const { initialLoading, refreshing, error, load: loadBacklog, retry } = useAsyncData(
+      async () => {
         const filters = getCurrentFilters()
 
         const [backlogData, inventoryData] = await Promise.all([
@@ -121,14 +124,16 @@ export default {
           })
         ])
 
-        allBacklogItems.value = backlogData
-        inventoryItems.value = inventoryData
-      } catch (err) {
-        error.value = 'Failed to load backlog: ' + err.message
-      } finally {
-        loading.value = false
+        return { backlogData, inventoryData }
+      },
+      {
+        onSuccess: ({ backlogData, inventoryData }) => {
+          allBacklogItems.value = backlogData
+          inventoryItems.value = inventoryData
+        },
+        errorMessage: (err) => 'Failed to load backlog: ' + err.message
       }
-    }
+    )
 
     const getBacklogByPriority = (priority) => {
       return backlogItems.value.filter(item => item.priority === priority)
@@ -142,8 +147,11 @@ export default {
     onMounted(loadBacklog)
 
     return {
-      loading,
+      t,
+      initialLoading,
+      refreshing,
       error,
+      retry,
       backlogItems,
       getBacklogByPriority
     }

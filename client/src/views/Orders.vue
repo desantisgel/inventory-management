@@ -5,9 +5,12 @@
       <p>{{ t('orders.description') }}</p>
     </div>
 
-    <div v-if="loading" class="loading">{{ t('common.loading') }}</div>
-    <div v-else-if="error" class="error">{{ error }}</div>
-    <div v-else>
+    <div v-if="initialLoading && !error" class="loading">{{ t('common.loading') }}</div>
+    <div v-else-if="error" class="error error-actionable" role="alert">
+      <span>{{ error }}</span>
+      <button type="button" class="retry-button" @click="retry">{{ t('common.retry') }}</button>
+    </div>
+    <div v-else class="async-content" :aria-busy="refreshing ? 'true' : 'false'">
       <div class="stats-grid">
         <div class="stat-card success">
           <div class="stat-label">{{ t('status.delivered') }}</div>
@@ -133,6 +136,7 @@
 import { ref, onMounted, watch, computed } from 'vue'
 import { api } from '../api'
 import { useFilters } from '../composables/useFilters'
+import { useAsyncData } from '../composables/useAsyncData'
 import { useI18n } from '../composables/useI18n'
 import { formatCurrencyWithDecimals } from '../utils/currency'
 
@@ -144,8 +148,6 @@ export default {
     const currencySymbol = computed(() => {
       return currentCurrency.value === 'JPY' ? '¥' : '$'
     })
-    const loading = ref(true)
-    const error = ref(null)
     const orders = ref([])
     const submittedOrders = ref([])
     const submittedLoading = ref(true)
@@ -160,24 +162,23 @@ export default {
       getCurrentFilters
     } = useFilters()
 
-    const loadOrders = async () => {
-      try {
-        loading.value = true
+    const { initialLoading, refreshing, error, load: loadOrders, retry } = useAsyncData(
+      async () => {
         const filters = getCurrentFilters()
         const fetchedOrders = await api.getOrders(filters)
 
         // Sort orders by order_date (earliest first)
-        orders.value = fetchedOrders.sort((a, b) => {
+        return fetchedOrders.sort((a, b) => {
           const dateA = new Date(a.order_date)
           const dateB = new Date(b.order_date)
           return dateA - dateB
         })
-      } catch (err) {
-        error.value = 'Failed to load orders: ' + err.message
-      } finally {
-        loading.value = false
+      },
+      {
+        onSuccess: (data) => { orders.value = data },
+        errorMessage: (err) => 'Failed to load orders: ' + err.message
       }
-    }
+    )
 
     // Watch for filter changes and reload data
     watch([selectedPeriod, selectedLocation, selectedCategory, selectedStatus], () => {
@@ -241,8 +242,10 @@ export default {
 
     return {
       t,
-      loading,
+      initialLoading,
+      refreshing,
       error,
+      retry,
       orders,
       getOrdersByStatus,
       getOrderStatusClass,

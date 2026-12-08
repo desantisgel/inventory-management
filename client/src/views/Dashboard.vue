@@ -4,9 +4,12 @@
       <h2>{{ t('dashboard.title') }}</h2>
     </div>
 
-    <div v-if="loading" class="loading">{{ t('common.loading') }}</div>
-    <div v-else-if="error" class="error">{{ error }}</div>
-    <div v-else>
+    <div v-if="initialLoading && !error" class="loading">{{ t('common.loading') }}</div>
+    <div v-else-if="error" class="error error-actionable" role="alert">
+      <span>{{ error }}</span>
+      <button type="button" class="retry-button" @click="retry">{{ t('common.retry') }}</button>
+    </div>
+    <div v-else class="async-content" :aria-busy="refreshing ? 'true' : 'false'">
       <!-- Key Performance Indicators -->
       <div class="kpi-section">
         <h3 class="section-title">{{ t('dashboard.kpi.title') }}</h3>
@@ -300,6 +303,7 @@
 import { ref, onMounted, computed, watch } from 'vue'
 import { api } from '../api'
 import { useFilters } from '../composables/useFilters'
+import { useAsyncData } from '../composables/useAsyncData'
 import { useI18n } from '../composables/useI18n'
 import { formatCurrency } from '../utils/currency'
 import ProductDetailModal from '../components/ProductDetailModal.vue'
@@ -315,8 +319,6 @@ export default {
   },
   setup() {
     const { t, currentCurrency, translateProductName, translateWarehouse } = useI18n()
-    const loading = ref(true)
-    const error = ref(null)
     const summary = ref({})
     const allOrders = ref([])
     const inventoryItems = ref([])
@@ -560,28 +562,42 @@ export default {
       return allBacklogItems.value.filter(b => validSkus.has(b.item_sku))
     })
 
-    const loadData = async () => {
-      try {
-        loading.value = true
+    // Backlog takes no filters: fetch it once (retried only if that fetch failed)
+    // instead of on every filter change.
+    let backlogRequest = null
+    const fetchBacklogOnce = () => {
+      if (!backlogRequest) {
+        backlogRequest = api.getBacklog().catch((err) => {
+          backlogRequest = null
+          throw err
+        })
+      }
+      return backlogRequest
+    }
+
+    const { initialLoading, refreshing, error, load: loadData, retry } = useAsyncData(
+      async () => {
         const filters = getCurrentFilters()
 
-        const [summaryData, ordersData, inventoryData, backlogData] = await Promise.all([
+        const [summaryRes, ordersRes, inventoryRes, backlogRes] = await Promise.all([
           api.getDashboardSummary(filters),
           api.getOrders(filters),
           api.getInventory(filters),
-          api.getBacklog()
+          fetchBacklogOnce()
         ])
 
-        summary.value = summaryData
-        allOrders.value = ordersData
-        inventoryItems.value = inventoryData
-        allBacklogItems.value = backlogData
-      } catch (err) {
-        error.value = 'Failed to load dashboard data: ' + err.message
-      } finally {
-        loading.value = false
+        return { summaryRes, ordersRes, inventoryRes, backlogRes }
+      },
+      {
+        onSuccess: ({ summaryRes, ordersRes, inventoryRes, backlogRes }) => {
+          summary.value = summaryRes
+          allOrders.value = ordersRes
+          inventoryItems.value = inventoryRes
+          allBacklogItems.value = backlogRes
+        },
+        errorMessage: (err) => 'Failed to load dashboard data: ' + err.message
       }
-    }
+    )
 
     const calculatePercentage = (value, goal) => {
       return ((value / goal) * 100).toFixed(2)
@@ -684,8 +700,10 @@ export default {
 
     return {
       t,
-      loading,
+      initialLoading,
+      refreshing,
       error,
+      retry,
       summary,
       ordersData,
       fillRate,

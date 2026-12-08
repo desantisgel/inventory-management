@@ -489,4 +489,69 @@ tbody tr:hover {
   margin: 1rem 0;
   font-size: 0.938rem;
 }
+
+.error-actionable {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.retry-button {
+  flex-shrink: 0;
+  padding: 0.375rem 0.875rem;
+  background: #ffffff;
+  border: 1px solid #fecaca;
+  border-radius: 6px;
+  color: #991b1b;
+  font-size: 0.875rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.retry-button:hover {
+  background: #fee2e2;
+}
+
+.retry-button:focus-visible {
+  outline: 2px solid #0f172a;
+  outline-offset: 2px;
+}
+
+/* Refetch indicator: existing data stays visible, slightly dimmed with a thin top bar */
+.async-content {
+  position: relative;
+  transition: opacity 0.15s ease;
+}
+
+.async-content[aria-busy='true'] {
+  opacity: 0.6;
+}
+
+.async-content[aria-busy='true']::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, #64748b, transparent);
+  background-size: 50% 100%;
+  background-repeat: no-repeat;
+  animation: async-content-bar 1s linear infinite;
+  z-index: 1;
+}
+
+@keyframes async-content-bar {
+  from { background-position: -100% 0; }
+  to { background-position: 200% 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .async-content[aria-busy='true']::before {
+    animation: none;
+    background-size: 100% 100%;
+  }
+}
 </style>

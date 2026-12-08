@@ -327,7 +327,7 @@
       <ol class="steps">
         <li>
           <strong><code>uv run python main.py</code></strong>
-          <span>Uvicorn avvia l'app FastAPI su <code>0.0.0.0:8001</code>.</span>
+          <span>Uvicorn avvia l'app FastAPI su <code>127.0.0.1:8001</code> (solo locale).</span>
         </li>
         <li>
           <strong><code>import mock_data</code></strong>
@@ -434,7 +434,7 @@
   </div>
   <div class="note">
     <strong>Configurazione solo per sviluppo locale</strong>
-    <span>URL dell'API fisso nel codice (<code>localhost:8001</code>), CORS aperto a tutte le origini, nessuna autenticazione né rate limiting. Il filtro per trimestre è limitato al 2025.</span>
+    <span>URL dell'API fisso nel codice (<code>localhost:8001</code>), CORS limitato a <code>localhost:3000</code>, nessuna autenticazione né rate limiting. Il filtro per trimestre è limitato al 2025.</span>
   </div>
 </section>
 
