@@ -4,6 +4,7 @@ export default {
     overview: '概要',
     inventory: '在庫',
     orders: '注文',
+    restocking: '補充発注',
     finance: '財務',
     demandForecast: '需要予測',
     companyName: '触媒コンポーネンツ',
@@ -112,6 +113,22 @@ export default {
     onTimeDelivery: '定時配達',
     itemsCount: '{count}件',
     quantity: '数量',
+    submittedOrders: {
+      title: '発注済み注文',
+      empty: '送信済みの補充発注はまだありません。',
+      loadError: '発注済み注文の読み込みに失敗しました',
+      status: { submitted: '発注済み' },
+      days: '{count}日',
+      table: {
+        orderNumber: '注文番号',
+        submitted: '発注日',
+        items: '品目',
+        totalCost: '合計コスト',
+        leadTime: 'リードタイム',
+        expectedDelivery: '予定配達日',
+        status: 'ステータス'
+      }
+    },
     table: {
       orderNumber: '注文番号',
       orderId: '注文ID',
@@ -126,6 +143,52 @@ export default {
       status: 'ステータス',
       expectedDelivery: '予定配達日',
       actualDelivery: '実際の配達日'
+    }
+  },
+
+  // 補充発注
+  restocking: {
+    title: '補充発注',
+    description: '需要予測に基づき、予算内で補充発注を計画します',
+    loadError: '需要予測の読み込みに失敗しました',
+    submitError: '補充発注の送信に失敗しました。もう一度お試しください。',
+    days: '{count}日',
+    budget: {
+      title: '補充予算',
+      sliderLabel: '予算(USD)',
+      inputLabel: '予算額(USD)',
+      hint: '金額はUSDで入力します'
+    },
+    stats: {
+      budget: '予算',
+      recommendedTotal: '推奨合計額',
+      remainingBudget: '残予算',
+      itemsToRestock: '補充対象品目'
+    },
+    recommendations: {
+      title: '推奨補充品目'
+    },
+    table: {
+      sku: 'SKU',
+      item: '品目',
+      trend: 'トレンド',
+      quantity: '数量',
+      partialQuantity: '{qty} / {gap}',
+      unitCost: '単価',
+      lineTotal: '小計',
+      leadTime: 'リードタイム'
+    },
+    empty: '現在の予算で補充できる品目はありません。予算を増やすと推奨が表示されます。',
+    noCandidates: '補充が必要な品目はありません。予測需要が現在の需要を上回っていません。',
+    placeOrder: '発注する',
+    placingOrder: '発注中...',
+    success: {
+      title: '補充発注を送信しました',
+      orderNumber: '注文番号',
+      total: '合計金額',
+      leadTime: 'リードタイム',
+      expectedDelivery: '予定配達日',
+      viewOrders: '注文一覧を見る'
     }
   },
 
