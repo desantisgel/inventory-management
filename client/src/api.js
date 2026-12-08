@@ -38,6 +38,16 @@ export const api = {
     return response.data
   },
 
+  async getRestockOrders() {
+    const response = await axios.get(`${API_BASE_URL}/restock-orders`)
+    return response.data
+  },
+
+  async createRestockOrder(payload) {
+    const response = await axios.post(`${API_BASE_URL}/restock-orders`, payload)
+    return response.data
+  },
+
   async getBacklog() {
     const response = await axios.get(`${API_BASE_URL}/backlog`)
     return response.data
@@ -102,5 +112,14 @@ export const api = {
   async getPurchaseOrderByBacklogItem(backlogItemId) {
     const response = await axios.get(`${API_BASE_URL}/purchase-orders/${backlogItemId}`)
     return response.data
+  },
+
+  async getLowStockItems(threshold = 10, filters = {}) {
+    const items = await this.getInventory(filters)
+    return items
+      .filter((item) => {
+        return item.quantity_on_hand <= threshold
+      })
+      .map((item) => ({ sku: item.sku, name: item.name, quantity: item.quantity_on_hand }))
   }
 }

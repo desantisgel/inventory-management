@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: full-frontend-audit
+expected_outcome: |
+  A full prioritized report over all components: metrics overview, performance findings (index keys in Reports/Orders, template method calls, oversized Dashboard/Spending), reuse opportunities (BaseModal, shared format utilities, shared CSS), and a suggested order of work. No source files modified.

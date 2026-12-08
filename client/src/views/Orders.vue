@@ -75,6 +75,57 @@
         </div>
       </div>
     </div>
+
+    <div class="card">
+      <div class="card-header">
+        <h3 class="card-title">{{ t('orders.submittedOrders.title') }} ({{ submittedOrders.length }})</h3>
+      </div>
+      <div v-if="submittedLoading" class="loading">{{ t('common.loading') }}</div>
+      <div v-else-if="submittedError" class="error">{{ submittedError }}</div>
+      <div v-else-if="submittedOrders.length === 0" class="empty-state">
+        {{ t('orders.submittedOrders.empty') }}
+      </div>
+      <div v-else class="table-container submitted-container">
+        <table class="orders-table submitted-table">
+          <thead>
+            <tr>
+              <th class="col-order-number">{{ t('orders.submittedOrders.table.orderNumber') }}</th>
+              <th class="col-date">{{ t('orders.submittedOrders.table.submitted') }}</th>
+              <th class="col-items">{{ t('orders.submittedOrders.table.items') }}</th>
+              <th class="col-value">{{ t('orders.submittedOrders.table.totalCost') }}</th>
+              <th class="col-lead">{{ t('orders.submittedOrders.table.leadTime') }}</th>
+              <th class="col-date">{{ t('orders.submittedOrders.table.expectedDelivery') }}</th>
+              <th class="col-status">{{ t('orders.submittedOrders.table.status') }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="order in submittedOrders" :key="order.id">
+              <td class="col-order-number"><strong>{{ order.order_number }}</strong></td>
+              <td class="col-date">{{ formatDate(order.submitted_date) }}</td>
+              <td class="col-items">
+                <details class="items-details">
+                  <summary class="items-summary">
+                    {{ t('orders.itemsCount', { count: order.items.length }) }}
+                  </summary>
+                  <div class="items-dropdown">
+                    <div v-for="item in order.items" :key="item.item_sku" class="item-entry">
+                      <span class="item-name">{{ translateProductName(item.item_name) }}</span>
+                      <span class="item-meta">{{ t('orders.quantity') }}: {{ item.quantity }} @ {{ formatUsd(item.unit_cost) }}</span>
+                    </div>
+                  </div>
+                </details>
+              </td>
+              <td class="col-value"><strong>{{ formatUsd(order.total_cost) }}</strong></td>
+              <td class="col-lead">{{ t('orders.submittedOrders.days', { count: order.lead_time_days }) }}</td>
+              <td class="col-date">{{ formatDate(order.expected_delivery) }}</td>
+              <td class="col-status">
+                <span class="badge info">{{ submittedStatusLabel(order.status) }}</span>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
   </div>
 </template>
 
@@ -83,6 +134,7 @@ import { ref, onMounted, watch, computed } from 'vue'
 import { api } from '../api'
 import { useFilters } from '../composables/useFilters'
 import { useI18n } from '../composables/useI18n'
+import { formatCurrencyWithDecimals } from '../utils/currency'
 
 export default {
   name: 'Orders',
@@ -95,6 +147,9 @@ export default {
     const loading = ref(true)
     const error = ref(null)
     const orders = ref([])
+    const submittedOrders = ref([])
+    const submittedLoading = ref(true)
+    const submittedError = ref(null)
 
     // Use shared filters
     const {
@@ -129,6 +184,30 @@ export default {
       loadOrders()
     })
 
+    // Submitted restock orders are independent of the global filters and
+    // must never break the main orders table if they fail to load.
+    const loadSubmittedOrders = async () => {
+      try {
+        submittedLoading.value = true
+        submittedError.value = null
+        submittedOrders.value = await api.getRestockOrders()
+      } catch (err) {
+        submittedError.value = t('orders.submittedOrders.loadError')
+        console.error('Failed to load submitted orders:', err)
+      } finally {
+        submittedLoading.value = false
+      }
+    }
+
+    // Restock amounts are stored in USD; convert for display (JPY) like other views
+    const formatUsd = (amount) => {
+      return formatCurrencyWithDecimals(Number(amount) || 0, currentCurrency.value, 2)
+    }
+
+    const submittedStatusLabel = (status) => {
+      return status === 'Submitted' ? t('orders.submittedOrders.status.submitted') : status
+    }
+
     const getOrdersByStatus = (status) => {
       return orders.value.filter(order => order.status === status)
     }
@@ -146,14 +225,19 @@ export default {
     const formatDate = (dateString) => {
       const { currentLocale } = useI18n()
       const locale = currentLocale.value === 'ja' ? 'ja-JP' : 'en-US'
-      return new Date(dateString).toLocaleDateString(locale, {
+      const date = new Date(dateString)
+      if (isNaN(date.getTime())) return '-'
+      return date.toLocaleDateString(locale, {
         year: 'numeric',
         month: 'short',
         day: 'numeric'
       })
     }
 
-    onMounted(loadOrders)
+    onMounted(() => {
+      loadOrders()
+      loadSubmittedOrders()
+    })
 
     return {
       t,
@@ -164,6 +248,11 @@ export default {
       getOrderStatusClass,
       formatDate,
       currencySymbol,
+      submittedOrders,
+      submittedLoading,
+      submittedError,
+      formatUsd,
+      submittedStatusLabel,
       translateProductName,
       translateCustomerName
     }
@@ -201,6 +290,29 @@ export default {
 
 .col-value {
   width: 120px;
+}
+
+.col-lead {
+  width: 110px;
+}
+
+/* Let the items dropdown overflow the card instead of being clipped, but only
+   when the table fits; narrower screens fall back to horizontal scrolling. */
+@media (min-width: 1100px) {
+  .submitted-container {
+    overflow: visible;
+  }
+}
+
+.submitted-table .col-status {
+  width: 150px;
+}
+
+.empty-state {
+  text-align: center;
+  padding: 2rem;
+  color: #64748b;
+  font-size: 0.938rem;
 }
 
 /* Items details styling */

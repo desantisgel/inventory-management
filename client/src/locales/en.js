@@ -4,6 +4,7 @@ export default {
     overview: 'Overview',
     inventory: 'Inventory',
     orders: 'Orders',
+    restocking: 'Restocking',
     finance: 'Finance',
     demandForecast: 'Demand Forecast',
     companyName: 'Catalyst Components',
@@ -80,6 +81,7 @@ export default {
     skus: 'SKUs',
     searchPlaceholder: 'Search by item name...',
     clearSearch: 'Clear search',
+    exportCsv: 'Export CSV',
     totalItems: 'Total Items',
     totalValue: 'Total Value',
     lowStockItems: 'Low Stock Items',
@@ -112,6 +114,22 @@ export default {
     onTimeDelivery: 'On-Time Delivery',
     itemsCount: '{count} items',
     quantity: 'Qty',
+    submittedOrders: {
+      title: 'Submitted Orders',
+      empty: 'No restock orders have been submitted yet.',
+      loadError: 'Failed to load submitted orders',
+      status: { submitted: 'Submitted' },
+      days: '{count} days',
+      table: {
+        orderNumber: 'Order Number',
+        submitted: 'Submitted',
+        items: 'Items',
+        totalCost: 'Total Cost',
+        leadTime: 'Lead Time',
+        expectedDelivery: 'Expected Delivery',
+        status: 'Status'
+      }
+    },
     table: {
       orderNumber: 'Order Number',
       orderId: 'Order ID',
@@ -126,6 +144,52 @@ export default {
       status: 'Status',
       expectedDelivery: 'Expected Delivery',
       actualDelivery: 'Actual Delivery'
+    }
+  },
+
+  // Restocking
+  restocking: {
+    title: 'Restocking',
+    description: 'Plan a restock order within your budget based on forecasted demand',
+    loadError: 'Failed to load demand forecasts',
+    submitError: 'Failed to place restock order. Please try again.',
+    days: '{count} days',
+    budget: {
+      title: 'Restocking Budget',
+      sliderLabel: 'Budget (USD)',
+      inputLabel: 'Budget amount in USD',
+      hint: 'Amounts are entered in USD'
+    },
+    stats: {
+      budget: 'Budget',
+      recommendedTotal: 'Recommended Total',
+      remainingBudget: 'Remaining Budget',
+      itemsToRestock: 'Items to Restock'
+    },
+    recommendations: {
+      title: 'Recommended Restock'
+    },
+    table: {
+      sku: 'SKU',
+      item: 'Item',
+      trend: 'Trend',
+      quantity: 'Quantity',
+      partialQuantity: '{qty} of {gap}',
+      unitCost: 'Unit Cost',
+      lineTotal: 'Line Total',
+      leadTime: 'Lead Time'
+    },
+    empty: 'No items fit within the current budget. Increase the budget to see recommendations.',
+    noCandidates: 'No items need restocking: forecasted demand does not exceed current demand.',
+    placeOrder: 'Place Order',
+    placingOrder: 'Placing Order...',
+    success: {
+      title: 'Restock order placed',
+      orderNumber: 'Order Number',
+      total: 'Total Cost',
+      leadTime: 'Lead Time',
+      expectedDelivery: 'Expected Delivery',
+      viewOrders: 'View in Orders'
     }
   },
 
@@ -309,6 +373,35 @@ export default {
     english: 'English',
     japanese: 'Japanese',
     selectLanguage: 'Select Language'
+  },
+
+  // Purchase Orders
+  purchaseOrder: {
+    createPO: 'Create PO',
+    viewPO: 'View PO',
+    createTitle: 'Create Purchase Order',
+    viewTitle: 'Purchase Order',
+    sku: 'SKU',
+    priorityLabel: '{priority} Priority',
+    orderId: 'Order ID',
+    quantityNeeded: 'Quantity Needed',
+    quantityAvailable: 'Quantity Available',
+    shortage: 'Shortage',
+    poNumber: 'PO Number',
+    status: 'Status',
+    supplier: 'Supplier',
+    quantity: 'Quantity',
+    unitCost: 'Unit Cost',
+    unitCostUsd: 'Unit Cost (USD)',
+    totalCost: 'Total Cost',
+    expectedDelivery: 'Expected Delivery',
+    createdDate: 'Created',
+    notes: 'Notes',
+    submit: 'Create Purchase Order',
+    submitting: 'Creating...',
+    notAvailable: 'N/A',
+    loadError: 'Failed to load the purchase order',
+    createError: 'Failed to create the purchase order'
   },
 
   // Common

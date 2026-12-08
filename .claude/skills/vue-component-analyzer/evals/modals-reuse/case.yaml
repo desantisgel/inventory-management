@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: modals-reuse
+expected_outcome: |
+  A report identifying the shared modal shell (overlay, header, close button, Teleport/Transition, duplicated CSS) with a proposed BaseModal API (props/slots/emits), plus duplicated helpers such as formatDate, with file references and estimated savings. No source files modified.
