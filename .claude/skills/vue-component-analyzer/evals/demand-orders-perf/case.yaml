@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: demand-orders-perf
+expected_outcome: |
+  A prioritized performance report for Demand.vue and Orders.vue citing file:line: repeated getForecastsByTrend calls in v-for sources, getOrdersByStatus called repeatedly in the template, index key in Orders.vue, with computed-based before/after fixes. No source files modified.
