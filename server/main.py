@@ -390,7 +390,7 @@ def get_dashboard_summary(
         "low_stock_items": low_stock_items,
         "pending_orders": pending_orders,
         "total_backlog_items": total_backlog_items,
-        "total_orders_value": sum(order["total_value"] for order in filtered_orders)
+        "total_orders_value": round(sum(order["total_value"] for order in filtered_orders), 2)
     }
 
 @app.get("/api/spending/summary")
