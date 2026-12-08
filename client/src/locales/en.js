@@ -374,6 +374,35 @@ export default {
     selectLanguage: 'Select Language'
   },
 
+  // Purchase Orders
+  purchaseOrder: {
+    createPO: 'Create PO',
+    viewPO: 'View PO',
+    createTitle: 'Create Purchase Order',
+    viewTitle: 'Purchase Order',
+    sku: 'SKU',
+    priorityLabel: '{priority} Priority',
+    orderId: 'Order ID',
+    quantityNeeded: 'Quantity Needed',
+    quantityAvailable: 'Quantity Available',
+    shortage: 'Shortage',
+    poNumber: 'PO Number',
+    status: 'Status',
+    supplier: 'Supplier',
+    quantity: 'Quantity',
+    unitCost: 'Unit Cost',
+    unitCostUsd: 'Unit Cost (USD)',
+    totalCost: 'Total Cost',
+    expectedDelivery: 'Expected Delivery',
+    createdDate: 'Created',
+    notes: 'Notes',
+    submit: 'Create Purchase Order',
+    submitting: 'Creating...',
+    notAvailable: 'N/A',
+    loadError: 'Failed to load the purchase order',
+    createError: 'Failed to create the purchase order'
+  },
+
   // Common
   common: {
     loading: 'Loading...',
